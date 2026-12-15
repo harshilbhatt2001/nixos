@@ -1,6 +1,6 @@
 # nixos
 
-NixOS config for the machine `anton`.
+NixOS config for the machines `anton` (desktop) and `nitro` (laptop).
 
 How it works, in short: every `.nix` file under `modules/` is picked up
 automatically ([import-tree](https://github.com/vic/import-tree) +
@@ -52,7 +52,8 @@ Two rules to remember:
 
 ```
 modules/
-├── hosts/anton/       this machine: which modules it uses, boot, disks, hardware
+├── hosts/<HOST>/      one per machine (anton, nitro): which modules it uses,
+│                      boot, disks, hardware
 ├── system/            base system: user, nix settings, locale, desktop,
 │                      network, audio, drivers, theme
 ├── attrs/             bundles of plain packages + other modules (development)
@@ -61,8 +62,8 @@ modules/
 ```
 
 Rules of thumb: an app with config goes in `features/`. A plain package with
-no config goes in an `attrs/` bundle. Anything true only for this machine
-goes in `hosts/anton/`. Everything else stays reusable for a future machine.
+no config goes in an `attrs/` bundle. Anything true only for one machine
+goes in `hosts/<HOST>/`. Everything else stays shared between machines.
 
 ## Keybinds
 
