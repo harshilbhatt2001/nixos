@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A NixOS flake for a single machine (`anton`), built on the **dendritic pattern**: `flake.nix` is a stub whose only job is to hand `./modules` to `import-tree`, which recursively auto-imports **every `.nix` file** under it as a flake-parts module. There is no explicit import list anywhere — adding a file to `modules/` wires it in, deleting it unwires it.
+A NixOS flake for two machines — `anton` (desktop) and `nitro` (Acer Nitro AN515-57 laptop) — built on the **dendritic pattern**: `flake.nix` is a stub whose only job is to hand `./modules` to `import-tree`, which recursively auto-imports **every `.nix` file** under it as a flake-parts module. There is no explicit import list anywhere — adding a file to `modules/` wires it in, deleting it unwires it.
 
 Non-`.nix` files (e.g. `modules/features/otter-launcher/config.toml`, the wallpapers) are ignored by import-tree and exist only to be referenced from Nix code.
 
@@ -26,7 +26,9 @@ Prefer `flake check` or the `eval ... drvPath` line above when verifying a chang
 
 `devenv.nix` at the repo root is the development shell for working *on* this repo (auto-activated by the fish hook, or `devenv shell`): nixd, `nh`/`nvd`/`nix-tree`, difftastic wired into `git diff`, and git hooks (alejandra, deadnix, statix with `statix.toml`, merge-conflict check) that also run after every Claude Code edit via devenv's `claude.code` integration. Scripts: `rebuild-diff` runs `nh os build` (nom output plus the package-level diff against the running system, nothing activated; it runs `desk-status` first); `desk-status` reports uncommitted/unpushed work in this repo, `~/.config/hypr` and `~/.config/quickshell`. `.mcp.json` and `.claude/settings.json` are generated store symlinks, not tracked. `env.NVIM_COLORSCHEME` there picks the wrapped neovim's colourscheme (read by `init.lua` in the `nvim` input).
 
-`networking.hostName` matches the flake attribute, so bare `nixos-rebuild switch --flake .` also resolves to `anton`. Keep the two in sync if either is renamed.
+`networking.hostName` matches the flake attribute, so bare `nixos-rebuild switch --flake .` resolves to whichever machine it runs on. Keep the two in sync if either is renamed. Verify a change against both hosts (`.#nixosConfigurations.{anton,nitro}...`).
+
+`nitro` (`hosts/nitro`): systemd-boot (no Secure Boot), btrfs subvolumes, Tiger Lake iGPU + RTX 3050 Ti on the proprietary driver in PRIME sync (`system/drivers/nvidia.nix` is host-agnostic; bus IDs and `AQ_DRM_DEVICES` — NVIDIA first — are in the host), plus `system/laptop` (power-profiles-daemon, thermald, lid handling). It overrides `time.timeZone` from `system/core/locale` with `mkForce`. It does not import `amdDrivers` or `ddcci`.
 
 `nix flake show` / `flake check` rewrite `flake.lock` if inputs in `flake.nix` are unlocked — read the lock diff Nix prints before moving on.
 
@@ -121,9 +123,9 @@ Conventions (from the reference):
 
 - **Layering**: wrappers are *defined* only in `features/`; `system/` never defines a wrapped package, but `system/desktop` may compose feature modules (as the reference's does). `attrs/` never defines anything new (imports + plain `environment.systemPackages` only). A host file is just a module list. A module shouldn't rely on another module importing something for it — e.g. the theme and fonts are imported by `desktop`, not by `hyprland`, so they don't vanish with the DE.
 - One folder in `features/` per app; folder name = package name = module name. Every feature with a package is independently runnable: `nix run .#<app>`. A feature whose module only installs its package uses `self.lib.installFeature "<app>"` (see `modules/lib/`).
-- Host-specific facts (hostname, stateVersion, boot chain, partition UUIDs, GPU PCI addresses) live only in `hosts/<HOST>/`; everything else must stay host-agnostic so a second host (a laptop is planned) can reuse it.
+- Host-specific facts (hostname, stateVersion, boot chain, partition UUIDs, GPU PCI addresses) live only in `hosts/<HOST>/`; everything else must stay host-agnostic so every host (`anton`, `nitro`) can reuse it.
 
-Deliberate differences from the reference: hardware config is tracked in-repo (`hosts/anton/hardware.nix`) instead of the impure `/etc/nixos/hardware-configuration.nix` import — no `--impure` here, and that's better. Single host (`anton`) and `systems = [ "x86_64-linux" ]` for now.
+Deliberate differences from the reference: hardware config is tracked in-repo (`hosts/anton/hardware.nix`) instead of the impure `/etc/nixos/hardware-configuration.nix` import — no `--impure` here, and that's better. Two hosts (`anton`, `nitro`) and `systems = [ "x86_64-linux" ]` for now.
 
 ### Flake inputs
 
