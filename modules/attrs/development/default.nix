@@ -11,6 +11,7 @@
 
     environment.systemPackages = with pkgs; [
       claude-code
+      gh
       opencode
       obsidian
     ];
