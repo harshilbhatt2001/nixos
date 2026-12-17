@@ -7,6 +7,7 @@
     modules = with self.nixosModules; [
       desktop
       development
+      localApps
       fish
       nix-ld
       amdDrivers
